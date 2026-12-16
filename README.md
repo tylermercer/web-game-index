@@ -2,7 +2,7 @@
 
 A list of web-based games to play with friends: free, with no account or download needed, and good over a video call.
 
-Built with [Astro](https://astro.build) and Vue, from the [Astroflare](https://github.com/tylermercer/astro-cloudflare-starter) template, for Cloudflare Workers.
+Built with [Astro](https://astro.build) and Vue, from the [Astroflare](https://github.com/tylermercer/astro-cloudflare-starter) template and hosted on Netlify at [webgames.mercer.dev](https://webgames.mercer.dev).
 
 ## Adding a game
 
@@ -16,7 +16,7 @@ pnpm install
 pnpm dev
 ```
 
-Run `pnpm check`, `pnpm test` and `pnpm build` before finishing a change. Pull requests get a preview deploy, and pushes to `main` deploy to production (`.github/workflows/`), using the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. AGENTS.md describes the rest of the setup.
+Run `pnpm check`, `pnpm test` and `pnpm build` before finishing a change. GitHub Actions (`.github/workflows/`) runs the same checks, then deploys to Netlify: pushes to `main` go to production, and each pull request gets a preview. It needs the `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID` repository secrets. AGENTS.md describes the rest of the setup.
 
 ## Credits
 

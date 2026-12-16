@@ -2,8 +2,7 @@
   "template": "https://github.com/tylermercer/astro-cloudflare-starter",
   "recipes": {
     "0000-pages-to-workers": {
-      "status": "applied",
-      "revision": 1
+      "status": "declined"
     },
     "0001-metric-matched-font-fallbacks": {
       "status": "applied",
@@ -22,12 +21,10 @@
       "revision": 1
     },
     "0005-wrangler-config-refresh": {
-      "status": "applied",
-      "revision": 1
+      "status": "declined"
     },
     "0006-astro-sessions-off": {
-      "status": "applied",
-      "revision": 1
+      "status": "declined"
     },
     "0007-type-checking": {
       "status": "applied",
@@ -42,11 +39,11 @@
       "revision": 1
     },
     "0010-production-workflow": {
-      "status": "applied",
+      "status": "applied-differently",
       "revision": 1
     },
     "0011-pr-deploy-workflow": {
-      "status": "applied",
+      "status": "applied-differently",
       "revision": 1
     },
     "0012-pr-deploy-duration": {
@@ -54,8 +51,7 @@
       "revision": 1
     },
     "0013-pr-demo-path": {
-      "status": "applied",
-      "revision": 2
+      "status": "declined"
     },
     "0014-prune-assets-cache": {
       "status": "applied",
@@ -106,15 +102,14 @@
       "revision": 1
     },
     "0028-cloudflare-workers-types": {
-      "status": "applied",
-      "revision": 1
+      "status": "declined"
     },
     "0029-anti-linkrot": {
       "status": "applied",
       "revision": 1
     },
     "0030-varlock": {
-      "status": "applied",
+      "status": "applied-differently",
       "revision": 1
     }
   }

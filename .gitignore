@@ -3,7 +3,6 @@ dist/
 
 # generated types
 .astro/
-worker-configuration.d.ts
 # Varlock's types for the variables in .env.schema, written whenever it loads them
 /env.d.ts
 
@@ -29,8 +28,8 @@ pnpm-debug.log*
 # build caches (such as rendered OG images), saved between CI runs
 assets-cache/
 
-# wrangler local dev folder
-.wrangler/
+# Netlify CLI's local folder
+.netlify/
 
 # local secrets
 .env.local

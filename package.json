@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "types": "varlock-wrangler types --include-runtime=false",
+    "types": "varlock codegen",
     "dev": "pnpm types && astro dev",
     "build": "astro build",
     "check": "pnpm types && astro check",
@@ -12,13 +12,11 @@
     "astro": "astro",
     "test": "vitest run",
     "test:watch": "vitest",
-    "set-pr-demo-path": "bash scripts/set-pr-demo-path.sh",
     "prune-assets-cache": "tsx scripts/prune-assets-cache.ts",
     "generate-pwa-assets": "pwa-assets-generator",
     "worktree": "bash scripts/worktree.sh"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.10",
     "@astrojs/markdown-satteri": "^0.4.10",
     "@astrojs/sitemap": "^3.7.7",
     "@astrojs/vue": "^7.1.7",
@@ -26,7 +24,6 @@
     "@fontsource/quicksand": "^5.3.1",
     "@radix-ui/colors": "^3.0.0",
     "@varlock/astro-integration": "^1.4.6",
-    "@varlock/cloudflare-integration": "^1.6.4",
     "astro": "^7.4.14",
     "bezier-easing": "^2.1.0",
     "colorjs.io": "^0.5.2",
@@ -51,7 +48,6 @@
     "schema-dts": "^2.1.0",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.11",
-    "wrangler": "^4.170.0"
+    "vitest": "^4.1.11"
   }
 }

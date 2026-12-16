@@ -1,8 +1,8 @@
 name: Production Deployment
 
 # Expects these secrets to be configured in your GitHub repo:
-# - CLOUDFLARE_API_TOKEN
-# - CLOUDFLARE_ACCOUNT_ID
+# - NETLIFY_AUTH_TOKEN: a Netlify personal access token
+# - NETLIFY_SITE_ID: the Netlify project's ID
 
 on:
   push:
@@ -27,8 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    # The variables in .env.schema that CI sets. They're set for the whole job because Varlock
-    # reads them twice: when building, and when deploying, to upload them to the Worker.
+    # The variables in .env.schema that CI sets.
     env:
       PUBLIC_COMMIT_HASH: ${{ github.sha }}
 
@@ -86,12 +85,9 @@ jobs:
           # Drop cache entries no build has used in 30 days, before the cache is saved.
           pnpm prune-assets-cache || echo "::warning::Pruning assets-cache failed"
 
-      - name: Deploy to Cloudflare
-        # varlock-wrangler runs `wrangler deploy`, uploading the variables in .env.schema as the
-        # Worker's vars and secrets, which the built Worker needs. --strict stops the deploy if it
-        # would delete or change resources configured in the Cloudflare dashboard that
-        # wrangler.jsonc doesn't know about.
-        run: pnpm exec varlock-wrangler deploy --strict
+      - name: Deploy to Netlify
+        # Uploads the site built above, with the settings in netlify.toml.
+        run: pnpm --package=netlify-cli@27.29.0 dlx netlify deploy --prod --no-build --dir=dist --message "$GITHUB_SHA"
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}

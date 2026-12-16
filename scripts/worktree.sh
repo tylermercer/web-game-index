@@ -40,7 +40,7 @@ setup() {
     local name
     [[ -e "$file" ]] || continue
     name="$(basename "$file")"
-    # Tracked files (such as .env.pr-deploy.*) come with the checkout; only secrets need linking.
+    # Tracked files (.env.schema) come with the checkout; only secrets need linking.
     if git -C "$main" ls-files --error-unmatch "$name" >/dev/null 2>&1; then continue; fi
     if [[ -e "$name" || -L "$name" ]]; then continue; fi
     ln -s "$file" "$name"

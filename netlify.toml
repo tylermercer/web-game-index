@@ -1,0 +1,13 @@
+# The site is hosted on Netlify, at https://webgames.mercer.dev. GitHub Actions builds and deploys it
+# (.github/workflows/), so that a failing check stops the deploy. These settings win over the ones
+# in Netlify's dashboard.
+[build]
+  publish = "dist"
+  # Cancels the builds Netlify starts itself when the repository changes (0 means skip).
+  ignore = "exit 0"
+
+# Astro puts a content hash in these files' names, so browsers can keep them.
+[[headers]]
+  for = "/_astro/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

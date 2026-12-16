@@ -1,8 +1,8 @@
 name: PR Deployment
 
 # Expects these secrets to be configured in your GitHub repo:
-# - CLOUDFLARE_API_TOKEN
-# - CLOUDFLARE_ACCOUNT_ID
+# - NETLIFY_AUTH_TOKEN: a Netlify personal access token
+# - NETLIFY_SITE_ID: the Netlify project's ID
 
 on:
   pull_request:
@@ -25,11 +25,13 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    # The variables in .env.schema that CI sets. They're set for the whole job because Varlock
-    # reads them twice: when building, and when deploying, to upload them to the Worker.
+    # The variables in .env.schema that CI sets.
     env:
       PUBLIC_COMMIT_HASH: ${{ github.event.pull_request.head.sha }}
       IS_PR_DEPLOY: 'true'
+      # GitHub doesn't give secrets to Dependabot or to forks, so their pull requests are checked
+      # but not deployed.
+      CAN_DEPLOY: ${{ github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
 
     steps:
       - name: Record workflow start time
@@ -72,25 +74,8 @@ jobs:
       - name: Extract variables
         id: extract_vars
         env:
-          BRANCH: ${{ github.head_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          # The branch slugified, as in scripts/set-pr-demo-path.sh.
-          slug=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g; s/--*/-/g; s/^-//; s/-$//')
-          # The page the PR comment links to, if set with `pnpm set-pr-demo-path`.
-          demo_path=""
-          if [[ -f ".env.pr-deploy.${slug}" ]]; then
-            demo_path=$(sed -n 's/^PR_DEPLOY_DEMO_PATH=//p' ".env.pr-deploy.${slug}" | tr -d '"' | head -1)
-          fi
-          if [[ -n "$demo_path" && "$demo_path" != /* ]]; then
-            echo "::warning::Ignoring PR_DEPLOY_DEMO_PATH '${demo_path}': it must start with /"
-            demo_path=""
-          fi
-          echo "demo_path=${demo_path}" >> $GITHUB_OUTPUT
-          # The Preview's name: the slug cut to 28 characters, the most a Preview name can have.
-          preview_name=${slug:0:28}
-          preview_name=${preview_name%-}
-          echo "preview_name=${preview_name}" >> $GITHUB_OUTPUT
           # HEAD is GitHub's merge commit, so report the PR's own head commit instead.
           echo "sha_short=${HEAD_SHA:0:7}" >> $GITHUB_OUTPUT
           echo "datetime=$(date -u +'%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_OUTPUT
@@ -115,28 +100,22 @@ jobs:
           # Drop cache entries no build has used in 30 days, before the cache is saved.
           pnpm prune-assets-cache || echo "::warning::Pruning assets-cache failed"
 
-      - name: Deploy preview to Cloudflare
+      - name: Deploy preview to Netlify
         id: deploy
-        # Workers Previews, not `wrangler versions upload --preview-alias`: that one looks up the
-        # account's workers.dev subdomain, which a Worker-scoped API token can't do, and it gives
-        # no preview URL to Workers with Durable Objects. The URL comes from wrangler's output
-        # rather than being pieced together from the account's subdomain. varlock-wrangler runs
-        # `wrangler preview`, uploading the variables in .env.schema as the Preview's vars and
-        # secrets, which the built Worker needs.
+        if: env.CAN_DEPLOY == 'true'
+        # A draft deploy of the site built above, at the same address for each push to the PR.
         run: |
           set -o pipefail
-          pnpm exec varlock-wrangler preview --name "${PREVIEW_NAME}" --json
-          url=$(jq -r 'select(.type == "preview") | (.preview_urls, .deployment_urls) | if type == "array" then .[0] else . end | strings' "$WRANGLER_OUTPUT_FILE_PATH" | head -1)
+          url=$(pnpm --silent --package=netlify-cli@27.29.0 dlx netlify deploy --no-build --dir=dist --alias "pr-${PR_NUMBER}" --message "$PUBLIC_COMMIT_HASH" --json | jq -r '.deploy_url // empty')
           if [ -z "$url" ]; then
-            echo "::error::wrangler preview did not report a Preview URL"
+            echo "::error::netlify deploy did not report a preview URL"
             exit 1
           fi
           echo "url=${url%/}" >> $GITHUB_OUTPUT
         env:
-          PREVIEW_NAME: ${{ steps.extract_vars.outputs.preview_name }}
-          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
 
       - name: Calculate pipeline duration
         id: duration
@@ -153,16 +132,17 @@ jobs:
           fi
 
       - name: Add preview URL to pull request
+        if: env.CAN_DEPLOY == 'true'
         uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b
         with:
           comment-tag: deploy_preview
           mode: recreate
           message: |
-            ## Deployed to Cloudflare Workers! :rocket:
+            ## Deployed to Netlify! :rocket:
 
             | Name                    | Result |
             | ----------------------- | - |
-            | **Preview**:            | ${{ steps.deploy.outputs.url }}${{ steps.extract_vars.outputs.demo_path }} |
+            | **Preview**:            | ${{ steps.deploy.outputs.url }} |
             | **Last commit:**        | `${{ steps.extract_vars.outputs.sha_short }}` |
             | **Deployed at**:        | `${{ steps.extract_vars.outputs.datetime }}` |
             | **Pipeline duration**:  | `${{ steps.duration.outputs.duration }}` |

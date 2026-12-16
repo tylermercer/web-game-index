@@ -2,4 +2,6 @@ allowBuilds:
   '@parcel/watcher': true
   esbuild: true
   sharp: true
-  workerd: true
+  # Only a dependency of Varlock's Cloudflare support, which this site does not use.
+  # Only a dependency of Varlock's Cloudflare support, which this site does not use.
+  workerd: false
