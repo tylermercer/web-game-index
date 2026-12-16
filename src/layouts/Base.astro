@@ -1,44 +1,138 @@
 ---
-import '../styles/theme.css'
-import '../styles/base.css'
+import ThemeToggle from "@components/ThemeToggle.astro";
+import formatPageTitle from "@utils/formatPageTitle";
+import { getWebSiteSchema, toJsonLd } from "@utils/schema";
+import { OG_IMAGE_DIMENSIONS, ogImagePath } from "@utils/ogImagePath";
+import { ogImagePages } from "../pages/og-images/_og-utils/pages";
+import type { Thing, WithContext } from "schema-dts";
+import { SITE_DESCRIPTION, SITE_NAME } from "../site";
+import '@fontsource-variable/quicksand';
+import '@styles/index.scss';
 
-export type Props = {
-    title: string,
-    description: string,
+interface Props {
+	/** The page's own title. The `<title>` adds the site name; leave it out on the home page. */
+	title?: string | undefined;
+	/** For search results and link previews. Defaults to the site's description. */
+	description?: string | undefined;
+	/**
+	 * An image for link previews: a path on the site or a full URL, ideally 1200×630. Defaults to
+	 * the page's generated image if it's in `ogImagePages()` (src/pages/og-images/), or else the home
+	 * page's.
+	 */
+	image?: string | undefined;
+	/** Describes `image`, for people who can't see it. */
+	imageAlt?: string | undefined;
+	/** Keeps the page out of search engines, for pages such as the 404 page. */
+	noindex?: boolean | undefined;
+	/** `article` for posts and other dated content; `website` for everything else. */
+	ogType?: 'website' | 'article' | undefined;
+	/** schema.org structured data for the page (see src/utils/schema.ts), rendered as JSON-LD. */
+	schemas?: WithContext<Thing>[] | undefined;
 }
 
-const { title, description } = Astro.props
----
+const {
+	title,
+	description = SITE_DESCRIPTION,
+	image,
+	imageAlt,
+	noindex = false,
+	ogType = 'website',
+	schemas: pageSchemas = [],
+} = Astro.props;
 
+const fullTitle = formatPageTitle(title, SITE_NAME);
+// A page that's kept out of search engines (such as the 404 page, served at any missing URL)
+// has no canonical address.
+const canonicalUrl = noindex ? undefined : new URL(Astro.url.pathname, Astro.site);
+// Pages kept out of search engines don't need link previews, so they get no generated image.
+const ogPages = await ogImagePages();
+const ogPage = image || noindex
+	? undefined
+	: (ogPages.find((page) => page.pathname === Astro.url.pathname) ?? ogPages.find((page) => page.pathname === '/'));
+const generatedImage = ogPage && ogImagePath(ogPage.pathname);
+const imageSrc = image ?? generatedImage;
+// The generated image shows its page's title and description.
+const imageAltText = imageAlt ?? (ogPage ? `${ogPage.title}: ${ogPage.description}` : description);
+const imageUrl = imageSrc ? new URL(imageSrc, Astro.site) : undefined;
+
+// The home page also says what the site is.
+const isHomePage = Astro.url.pathname === '/';
+const schemas = isHomePage && Astro.site
+	? [getWebSiteSchema({ name: SITE_NAME, description: SITE_DESCRIPTION, site: Astro.site }), ...pageSchemas]
+	: pageSchemas;
+---
 <!doctype html>
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
-		<link
-			rel="apple-touch-icon"
-			sizes="180x180"
-			href="/apple-touch-icon.png"
-		/>
-		<link
-			rel="icon"
-			type="image/png"
-			sizes="32x32"
-			href="/favicon-32x32.png"
-		/>
-		<link
-			rel="icon"
-			type="image/png"
-			sizes="16x16"
-			href="/favicon-16x16.png"
-		/>
-		<link rel="manifest" href="/manifest.json" />
 		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<!-- Icons, generated from favicon.svg by pwa-assets.config.ts -->
+		<link rel="icon" href="/favicon.ico" sizes="48x48" />
+		<link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+		<link rel="manifest" href="/site.webmanifest" />
+		<link rel="sitemap" href="/sitemap-index.xml" />
 		<meta name="generator" content={Astro.generator} />
-		<title>{title}</title>
-        <meta name="description" content={description} />
+		<title>{fullTitle}</title>
+		<meta name="description" content={description} />
+		{canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+		{noindex && <meta name="robots" content="noindex" />}
+
+		<meta property="og:type" content={ogType} />
+		<meta property="og:site_name" content={SITE_NAME} />
+		<meta property="og:title" content={title ?? SITE_NAME} />
+		<meta property="og:description" content={description} />
+		{canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+		<meta name="twitter:card" content={imageUrl ? "summary_large_image" : "summary"} />
+		{imageUrl && (
+			<>
+				<meta property="og:image" content={imageUrl} />
+				{generatedImage && (
+					<>
+						<meta property="og:image:type" content="image/png" />
+						<meta property="og:image:width" content={String(OG_IMAGE_DIMENSIONS.width)} />
+						<meta property="og:image:height" content={String(OG_IMAGE_DIMENSIONS.height)} />
+					</>
+				)}
+				<meta property="og:image:alt" content={imageAltText} />
+				<meta name="twitter:image:alt" content={imageAltText} />
+			</>
+		)}
+		{schemas.length > 0 && <script type="application/ld+json" set:html={toJsonLd(schemas)} />}
+		<script is:inline>
+			(function () {
+				const stored = localStorage.getItem('theme');
+				if (stored === 'light' || stored === 'dark') {
+					document.documentElement.setAttribute('data-theme', stored);
+				} else {
+					document.documentElement.removeAttribute('data-theme');
+				}
+			})();
+		</script>
 	</head>
 	<body>
+		<div class="theme-toggle-corner"><ThemeToggle /></div>
 		<slot />
 	</body>
 </html>
+
+<script>
+	import logCommitHash from "lib/logCommitHash";
+	import syncThemeColorMeta from "@utils/syncThemeColorMeta";
+
+	// This makes it easy to see which version of the site is being served
+	logCommitHash();
+
+	// Color the browser's toolbar to match the page, and keep it matching when the system theme
+	// changes. ThemeToggle.astro updates it when the toggle changes the theme.
+	syncThemeColorMeta();
+	window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => syncThemeColorMeta());
+</script>
+
+<style>
+	.theme-toggle-corner {
+		position: absolute;
+		inset-block-start: var(--space-2xs);
+		inset-inline-end: var(--space-2xs);
+	}
+</style>

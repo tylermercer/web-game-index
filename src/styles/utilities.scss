@@ -1,0 +1,62 @@
+@layer utilities {
+    // Keeps the `hidden` attribute working on elements with a layout class, whose `display`
+    // would otherwise win over the browser's own `[hidden]` rule.
+    [hidden]:not([hidden='until-found']) {
+        display: none;
+    }
+
+    .u-guttered {
+        padding: var(--space-m);
+        margin-inline: auto;
+        max-inline-size: 60ch;
+    }
+
+    .u-guttered-lg {
+        padding: var(--space-m);
+        margin-inline: auto;
+        max-inline-size: 90ch;
+    }
+
+    .u-break-words {
+        overflow-wrap: anywhere;
+    }
+
+    // A flat panel: a tinted fill under a 2px accent rule. No rounding, no shadow.
+    .u-card {
+        padding: var(--space-m);
+        background-color: var(--gray-2);
+        border-block-start: 2px solid var(--primary-9);
+    }
+
+    .u-muted {
+        color: var(--gray-11);
+    }
+
+    // Hidden on screen but read by screen readers.
+    .u-visually-hidden {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .u-danger {
+        color: var(--danger);
+    }
+
+    .u-step--1 { font-size: var(--step--1); }
+    .u-step-0 { font-size: var(--step-0); }
+    .u-step-1 { font-size: var(--step-1); }
+    .u-step-2 { font-size: var(--step-2); }
+    .u-step-3 { font-size: var(--step-3); }
+
+    .u-font-body { font-family: var(--font-body); }
+    .u-font-heading { font-family: var(--font-heading); }
+
+    .u-bold { font-weight: bold; }
+}

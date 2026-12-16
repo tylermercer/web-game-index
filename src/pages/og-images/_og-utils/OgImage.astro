@@ -1,0 +1,90 @@
+---
+// The Open Graph image every page shares the design of: the page's title and description under
+// the site's wordmark, on the site's light theme. Rendered to PNG by Satori (see renderer.ts),
+// which supports a subset of CSS: every element is a flexbox, and there are no custom properties,
+// so the colors come in as props. See DESIGN.md, "Open Graph images".
+import favicon from '../../../../public/favicon.svg?raw';
+import type { OG_IMAGE_COLORS } from './renderer';
+
+export interface Props {
+	title: string;
+	description: string;
+	siteName: string;
+	colors: typeof OG_IMAGE_COLORS;
+}
+
+export const partial = true;
+
+// The artwork in public/favicon.svg.
+const CHEESE_PATHS = favicon.replace(/^<svg[^>]*>|<!--.*?-->|<\/svg>\s*$/g, '');
+
+const { title, description, siteName, colors } = Astro.props;
+
+// The home page's title is the site's name; don't repeat it in the wordmark.
+const showWordmark = title !== siteName;
+const titleSize = title.length > 60 ? 64 : title.length > 30 ? 80 : 96;
+---
+
+<div
+	class="root"
+	style={`background-color: ${colors.gray1}; color: ${colors.gray12}; border-top: 16px solid ${colors.primary9};`}
+>
+	{
+		showWordmark && (
+			<div class="wordmark">
+				<svg viewBox="0 0 36 36" width="44" height="44" set:html={CHEESE_PATHS} />
+				<span>{siteName}</span>
+			</div>
+		)
+	}
+	<div class="text">
+		{
+			!showWordmark && (
+				<svg viewBox="0 0 36 36" width="96" height="96" set:html={CHEESE_PATHS} />
+			)
+		}
+		<h1 class="title" style={`color: #000; font-size: ${titleSize}px;`}>{title}</h1>
+		<p class="description" style={`color: ${colors.gray11};`}>{description}</p>
+	</div>
+</div>
+
+<style is:inline>
+	div {
+		display: flex;
+	}
+	.root {
+		width: 100%;
+		height: 100%;
+		flex-direction: column;
+		justify-content: space-between;
+		padding: 64px 80px 72px;
+		font-family: 'Quicksand';
+	}
+	.wordmark {
+		align-items: center;
+		font-size: 40px;
+		font-weight: 700;
+		letter-spacing: -0.01em;
+	}
+	.wordmark span {
+		margin-left: 16px;
+	}
+	.text {
+		flex-direction: column;
+		margin-top: auto;
+	}
+	.title {
+		margin: 24px 0 0;
+		font-weight: 700;
+		line-height: 1.1;
+		letter-spacing: -0.02em;
+		text-wrap: balance;
+	}
+	.description {
+		margin: 28px 0 0;
+		font-size: 36px;
+		line-height: 1.35;
+		display: block;
+		line-clamp: 2;
+	}
+</style>

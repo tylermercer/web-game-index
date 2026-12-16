@@ -1,0 +1,168 @@
+name: PR Deployment
+
+# Expects these secrets to be configured in your GitHub repo:
+# - CLOUDFLARE_API_TOKEN
+# - CLOUDFLARE_ACCOUNT_ID
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+    paths-ignore:
+      - 'README.md'
+      - 'design-docs/**'
+
+# A new push to the PR cancels the deploy of the one before it.
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    # The variables in .env.schema that CI sets. They're set for the whole job because Varlock
+    # reads them twice: when building, and when deploying, to upload them to the Worker.
+    env:
+      PUBLIC_COMMIT_HASH: ${{ github.event.pull_request.head.sha }}
+      IS_PR_DEPLOY: 'true'
+
+    steps:
+      - name: Record workflow start time
+        id: start_time
+        run: echo "start_time=$(date +%s)" >> $GITHUB_OUTPUT
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # Clone the lib submodule. You can remove this if you bring its files into your repo.
+          submodules: recursive
+
+      - name: Cache assets
+        uses: actions/cache@v3
+        with:
+          path: | # assets-cache is for the site's own build caches, such as rendered OG images
+            assets-cache
+            node_modules/.astro
+          key: assets-${{ github.run_id }} # Save each run's cache
+          restore-keys: | # Restore most recent cache
+            assets-
+
+      - name: Cache pnpm store
+        uses: actions/cache@v3
+        with:
+          path: ~/.pnpm-store
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 10
+
+      - name: Extract variables
+        id: extract_vars
+        env:
+          BRANCH: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The branch slugified, as in scripts/set-pr-demo-path.sh.
+          slug=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g; s/--*/-/g; s/^-//; s/-$//')
+          # The page the PR comment links to, if set with `pnpm set-pr-demo-path`.
+          demo_path=""
+          if [[ -f ".env.pr-deploy.${slug}" ]]; then
+            demo_path=$(sed -n 's/^PR_DEPLOY_DEMO_PATH=//p' ".env.pr-deploy.${slug}" | tr -d '"' | head -1)
+          fi
+          if [[ -n "$demo_path" && "$demo_path" != /* ]]; then
+            echo "::warning::Ignoring PR_DEPLOY_DEMO_PATH '${demo_path}': it must start with /"
+            demo_path=""
+          fi
+          echo "demo_path=${demo_path}" >> $GITHUB_OUTPUT
+          # The Preview's name: the slug cut to 28 characters, the most a Preview name can have.
+          preview_name=${slug:0:28}
+          preview_name=${preview_name%-}
+          echo "preview_name=${preview_name}" >> $GITHUB_OUTPUT
+          # HEAD is GitHub's merge commit, so report the PR's own head commit instead.
+          echo "sha_short=${HEAD_SHA:0:7}" >> $GITHUB_OUTPUT
+          echo "datetime=$(date -u +'%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_OUTPUT
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm check
+
+      - name: Run unit tests
+        run: pnpm test
+
+      - name: Build site
+        env:
+          # Set the repository variable ANTI_LINKROT_STRICT to "false" (Settings > Secrets and
+          # variables > Actions > Variables) to let builds through while production's sitemap can't
+          # be read, such as during an outage. Delete it afterwards. See src/utils/buildEnv.ts.
+          ANTI_LINKROT_STRICT: ${{ vars.ANTI_LINKROT_STRICT }}
+        run: |
+          pnpm build
+          # Drop cache entries no build has used in 30 days, before the cache is saved.
+          pnpm prune-assets-cache || echo "::warning::Pruning assets-cache failed"
+
+      - name: Deploy preview to Cloudflare
+        id: deploy
+        # Workers Previews, not `wrangler versions upload --preview-alias`: that one looks up the
+        # account's workers.dev subdomain, which a Worker-scoped API token can't do, and it gives
+        # no preview URL to Workers with Durable Objects. The URL comes from wrangler's output
+        # rather than being pieced together from the account's subdomain. varlock-wrangler runs
+        # `wrangler preview`, uploading the variables in .env.schema as the Preview's vars and
+        # secrets, which the built Worker needs.
+        run: |
+          set -o pipefail
+          pnpm exec varlock-wrangler preview --name "${PREVIEW_NAME}" --json
+          url=$(jq -r 'select(.type == "preview") | (.preview_urls, .deployment_urls) | if type == "array" then .[0] else . end | strings' "$WRANGLER_OUTPUT_FILE_PATH" | head -1)
+          if [ -z "$url" ]; then
+            echo "::error::wrangler preview did not report a Preview URL"
+            exit 1
+          fi
+          echo "url=${url%/}" >> $GITHUB_OUTPUT
+        env:
+          PREVIEW_NAME: ${{ steps.extract_vars.outputs.preview_name }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Calculate pipeline duration
+        id: duration
+        env:
+          START_TIME: ${{ steps.start_time.outputs.start_time }}
+        run: |
+          elapsed=$(( $(date +%s) - START_TIME ))
+          minutes=$((elapsed / 60))
+          seconds=$((elapsed % 60))
+          if [ $minutes -gt 0 ]; then
+            echo "duration=${minutes}m ${seconds}s" >> $GITHUB_OUTPUT
+          else
+            echo "duration=${seconds}s" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Add preview URL to pull request
+        uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b
+        with:
+          comment-tag: deploy_preview
+          mode: recreate
+          message: |
+            ## Deployed to Cloudflare Workers! :rocket:
+
+            | Name                    | Result |
+            | ----------------------- | - |
+            | **Preview**:            | ${{ steps.deploy.outputs.url }}${{ steps.extract_vars.outputs.demo_path }} |
+            | **Last commit:**        | `${{ steps.extract_vars.outputs.sha_short }}` |
+            | **Deployed at**:        | `${{ steps.extract_vars.outputs.datetime }}` |
+            | **Pipeline duration**:  | `${{ steps.duration.outputs.duration }}` |

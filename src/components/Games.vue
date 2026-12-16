@@ -2,6 +2,8 @@
   <div class="container">
     <div class="search-container">
       <label for="search" class="search">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M15.5 15.5 21 21M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"/></svg>
+        <span class="u-visually-hidden">Filter games</span>
         <input v-model="query" id="search" type="search" autocomplete="off" placeholder="Filter games" />
       </label>
     </div>
@@ -23,7 +25,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import Fuse from 'fuse.js'
 
 // Props
@@ -48,7 +50,7 @@ const filteredGames = computed(() => {
 })
 </script>
 
-<style>
+<style scoped>
 .container {
   display: flex;
   flex-direction: column;
@@ -60,29 +62,18 @@ const filteredGames = computed(() => {
   font-size: 1.5em;
 }
 
-.search::before {
-  content: '';
-  background-image: url(https://icongr.am/fontawesome/search.svg?size=20);
-  width: 20px;
-  height: 20px;
-  display: inline-block;
+.search svg {
+  flex: none;
   margin: 10px;
-}
-
-@media (prefers-color-scheme: dark) {
-  .search::before {
-    background-image: url(https://icongr.am/fontawesome/search.svg?size=20&color=ffffff);
-  }
+  color: var(--ink);
 }
 
 .search-container .search {
-  border-radius: 5px;
-  background: var(--bg-input-text);
-  border: none;
-  outline: none;
+  border-radius: var(--box-radius);
+  background: var(--gray-1);
   display: flex;
-  align-items: stretch;
-  border: 2px solid var(--border-card);
+  align-items: center;
+  border: var(--box-border);
   width: 100%;
   text-align: center;
   color: inherit;
@@ -93,7 +84,7 @@ const filteredGames = computed(() => {
   width: 0%;
   height: 2.5px;
   margin: 1px auto;
-  background-color: var(--accent);
+  background-color: var(--primary-9);
   transition: width 0.15s ease-out;
 }
 .search-container:focus-within::after {
@@ -104,6 +95,8 @@ const filteredGames = computed(() => {
   border: none;
   outline: none;
   background-color: transparent;
+  font-size: var(--step-0);
+  font-weight: normal;
 }
 
 .results ul {
@@ -123,11 +116,11 @@ const filteredGames = computed(() => {
 }
 
 .game {
-  border-radius: 5px;
-  background: var(--bg-card);
-  border: 2px solid var(--border-card);
+  border-radius: var(--box-radius);
+  background: var(--gray-1);
+  border: var(--box-border);
   padding: 10px;
-  box-shadow: 4px 4px 0 var(--accent);
+  box-shadow: 4px 4px 0 var(--primary-9);
 }
 
 .game .title {
@@ -139,21 +132,16 @@ const filteredGames = computed(() => {
   display: block;
   font-size: 0.7rem;
   margin-top: 2px;
-  color: var(--text-subtitle);
+  color: var(--gray-11);
 }
 
 .game .description {
   display: block;
   margin-top: 4px;
-  font-weight: 300;
-  color: var(--text-subtitle);
+  color: var(--gray-11);
 }
 
 .no-results {
   text-align: center;
-}
-
-.links {
-  padding-top: 15px;
 }
 </style>

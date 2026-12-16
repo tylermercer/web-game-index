@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "webgameindex",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "assets": {
+    "directory": "./dist",
+    // Requests for missing pages get the built 404 page (src/pages/404.astro).
+    "not_found_handling": "404-page",
+    "binding": "ASSETS"
+  },
+  "compatibility_date": "2026-08-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  // Pull requests are deployed as Workers Previews (`wrangler preview` in
+  // .github/workflows/pr-deploy.yml), each at its own preview URL.
+  "preview_urls": true
+}

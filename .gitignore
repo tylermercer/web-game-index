@@ -1,4 +1,47 @@
-node_modules/
-.astro/
+# build output
 dist/
+
+# generated types
+.astro/
+worker-configuration.d.ts
+# Varlock's types for the variables in .env.schema, written whenever it loads them
+/env.d.ts
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# environment variables
 .env
+.env.production
+
+# macOS-specific files
+.DS_Store
+
+# jetbrains setting folder
+.idea/
+
+# build caches (such as rendered OG images), saved between CI runs
+assets-cache/
+
+# wrangler local dev folder
+.wrangler/
+
+# local secrets
+.env.local
+.env.*.local
+.dev.vars
+
+# Claude-created worktrees
+.claude/worktrees/
+
+# Logs and page snapshots from the Playwright MCP browser tool
+.playwright-mcp/
+
+# Local scratch notes (not committed)
+scratch/

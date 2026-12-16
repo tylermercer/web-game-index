@@ -1,0 +1,97 @@
+name: Production Deployment
+
+# Expects these secrets to be configured in your GitHub repo:
+# - CLOUDFLARE_API_TOKEN
+# - CLOUDFLARE_ACCOUNT_ID
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'README.md'
+      - 'design-docs/**'
+  workflow_dispatch: # Allows running this workflow manually
+  # To rebuild every day (for example, to publish posts dated in the future once their date
+  # arrives), uncomment this. 15:00 UTC is morning in the Americas.
+  # schedule:
+  #   - cron: "0 15 * * *"
+
+# One production deploy at a time, and never cancel one partway through.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    # The variables in .env.schema that CI sets. They're set for the whole job because Varlock
+    # reads them twice: when building, and when deploying, to upload them to the Worker.
+    env:
+      PUBLIC_COMMIT_HASH: ${{ github.sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # Clone the lib submodule. You can remove this if you bring its files into your repo.
+          submodules: recursive
+
+      - name: Cache assets
+        uses: actions/cache@v3
+        with:
+          path: | # assets-cache is for the site's own build caches, such as rendered OG images
+            assets-cache
+            node_modules/.astro
+          key: assets-${{ github.run_id }} # Save each run's cache
+          restore-keys: | # Restore most recent cache
+            assets-
+
+      - name: Cache pnpm store
+        uses: actions/cache@v3
+        with:
+          path: ~/.pnpm-store
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm check
+
+      - name: Run unit tests
+        run: pnpm test
+
+      - name: Build site
+        env:
+          # Set the repository variable ANTI_LINKROT_STRICT to "false" (Settings > Secrets and
+          # variables > Actions > Variables) to let builds through while production's sitemap can't
+          # be read, such as during an outage. Delete it afterwards. See src/utils/buildEnv.ts.
+          ANTI_LINKROT_STRICT: ${{ vars.ANTI_LINKROT_STRICT }}
+        run: |
+          pnpm build
+          # Drop cache entries no build has used in 30 days, before the cache is saved.
+          pnpm prune-assets-cache || echo "::warning::Pruning assets-cache failed"
+
+      - name: Deploy to Cloudflare
+        # varlock-wrangler runs `wrangler deploy`, uploading the variables in .env.schema as the
+        # Worker's vars and secrets, which the built Worker needs. --strict stops the deploy if it
+        # would delete or change resources configured in the Cloudflare dashboard that
+        # wrangler.jsonc doesn't know about.
+        run: pnpm exec varlock-wrangler deploy --strict
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
