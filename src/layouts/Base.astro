@@ -2,10 +2,8 @@
 import ThemeToggle from "@components/ThemeToggle.astro";
 import formatPageTitle from "@utils/formatPageTitle";
 import { getWebSiteSchema, toJsonLd } from "@utils/schema";
-import { OG_IMAGE_DIMENSIONS, ogImagePath } from "@utils/ogImagePath";
-import { ogImagePages } from "../pages/og-images/_og-utils/pages";
 import type { Thing, WithContext } from "schema-dts";
-import { SITE_DESCRIPTION, SITE_NAME } from "../site";
+import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME } from "../site";
 import '@fontsource-variable/quicksand';
 import '@styles/index.scss';
 
@@ -16,8 +14,7 @@ interface Props {
 	description?: string | undefined;
 	/**
 	 * An image for link previews: a path on the site or a full URL, ideally 1200×630. Defaults to
-	 * the page's generated image if it's in `ogImagePages()` (src/pages/og-images/), or else the home
-	 * page's.
+	 * the site's image (`OG_IMAGE` in src/site.ts).
 	 */
 	image?: string | undefined;
 	/** Describes `image`, for people who can't see it. */
@@ -44,15 +41,10 @@ const fullTitle = formatPageTitle(title, SITE_NAME);
 // A page that's kept out of search engines (such as the 404 page, served at any missing URL)
 // has no canonical address.
 const canonicalUrl = noindex ? undefined : new URL(Astro.url.pathname, Astro.site);
-// Pages kept out of search engines don't need link previews, so they get no generated image.
-const ogPages = await ogImagePages();
-const ogPage = image || noindex
-	? undefined
-	: (ogPages.find((page) => page.pathname === Astro.url.pathname) ?? ogPages.find((page) => page.pathname === '/'));
-const generatedImage = ogPage && ogImagePath(ogPage.pathname);
-const imageSrc = image ?? generatedImage;
-// The generated image shows its page's title and description.
-const imageAltText = imageAlt ?? (ogPage ? `${ogPage.title}: ${ogPage.description}` : description);
+// Pages kept out of search engines don't need link previews, so they don't get the site's image.
+const isSiteImage = !image && !noindex;
+const imageSrc = image ?? (isSiteImage ? OG_IMAGE.path : undefined);
+const imageAltText = imageAlt ?? (isSiteImage ? OG_IMAGE.alt : description);
 const imageUrl = imageSrc ? new URL(imageSrc, Astro.site) : undefined;
 
 // The home page also says what the site is.
@@ -87,11 +79,11 @@ const schemas = isHomePage && Astro.site
 		{imageUrl && (
 			<>
 				<meta property="og:image" content={imageUrl} />
-				{generatedImage && (
+				{isSiteImage && (
 					<>
-						<meta property="og:image:type" content="image/png" />
-						<meta property="og:image:width" content={String(OG_IMAGE_DIMENSIONS.width)} />
-						<meta property="og:image:height" content={String(OG_IMAGE_DIMENSIONS.height)} />
+						<meta property="og:image:type" content={OG_IMAGE.type} />
+						<meta property="og:image:width" content={String(OG_IMAGE.width)} />
+						<meta property="og:image:height" content={String(OG_IMAGE.height)} />
 					</>
 				)}
 				<meta property="og:image:alt" content={imageAltText} />

@@ -43,7 +43,7 @@ The `astro.config.ts` file contains the Astro project configuration. Key things 
 
 - **Output Mode**: every page is static, built to `dist/`, with no adapter. A server-rendered route (`export const prerender = false;`) would need the `@astrojs/netlify` adapter.
 - **Markdown**: Markdown is processed by [Sätteri](https://github.com/bruits/satteri) (`@astrojs/markdown-satteri`), not remark. Its options and plugins are in `src/markdownOptions.ts`, which `src/markdownOptions.test.ts` renders sample Markdown with. Smart punctuation turns `---` into an em dash and `--` into an en dash. Sätteri plugins are written with `defineMdastPlugin`/`defineHastPlugin` from `satteri`, not as remark or rehype plugins.
-- **Vite Configuration**: Includes Fontaine's font fallbacks, and SSR external dependencies (to allow OG image generation at build time)
+- **Vite Configuration**: Includes Fontaine's font fallbacks, and the Sass functions that generate the color scales
 
 ## Secrets
 
@@ -90,7 +90,7 @@ The site is hosted on Netlify, and GitHub Actions builds and deploys it with the
 - `.github/workflows/prod.yml` deploys each push to `main` to production (https://webgames.mercer.dev), after `pnpm check` and `pnpm test` pass.
 - `.github/workflows/pr-deploy.yml` runs the same checks on each pull request, builds it with `IS_PR_DEPLOY=true`, deploys it as a draft named `pr-<number>`, and comments its URL on the PR. Pull requests from forks and Dependabot are checked but not deployed, since GitHub doesn't give them the secrets.
 
-Build caches (such as rendered OG images) go in `assets-cache/`, which CI saves between runs. The caches in `lib/cache` mark an entry as used whenever a build reads it, and after each build CI runs `pnpm prune-assets-cache`, which deletes entries no build has used in 30 days. Locally, run it only right after a full `pnpm build`.
+Build caches (the site has none at the moment) go in `assets-cache/`, which CI saves between runs. The caches in `lib/cache` mark an entry as used whenever a build reads it, and after each build CI runs `pnpm prune-assets-cache`, which deletes entries no build has used in 30 days. Locally, run it only right after a full `pnpm build`.
 
 ## Working in Git Worktrees
 
@@ -108,7 +108,7 @@ Setup symlinks the main checkout's untracked `.env*` and `.dev.vars*` files, che
 
 ## Page Metadata
 
-`src/layouts/Base.astro` writes each page's `<title>`, description, canonical link, and Open Graph and Twitter tags for link previews. Pass `title` (the page's own; the site name is added, and the home page leaves it out), `description` (defaults to `SITE_DESCRIPTION`), and `image` and `imageAlt` for a page with its own preview image (otherwise it gets a generated one: see below). Pass `noindex` for pages that shouldn't be in search results, such as the 404 page. Also add their paths to `UNLISTED_PATHS` in `src/utils/isSitemapPage.ts`, so `@astrojs/sitemap` leaves them out of the sitemap. Use `ogType="article"` for posts.
+`src/layouts/Base.astro` writes each page's `<title>`, description, canonical link, and Open Graph and Twitter tags for link previews. Pass `title` (the page's own; the site name is added, and the home page leaves it out), `description` (defaults to `SITE_DESCRIPTION`), and `image` and `imageAlt` for a page with its own preview image (otherwise it gets the site's: see below). Pass `noindex` for pages that shouldn't be in search results, such as the 404 page. Also add their paths to `UNLISTED_PATHS` in `src/utils/isSitemapPage.ts`, so `@astrojs/sitemap` leaves them out of the sitemap. Use `ogType="article"` for posts.
 
 ## Removing or Moving Pages (Anti-Linkrot)
 
@@ -116,13 +116,9 @@ Setup symlinks the main checkout's untracked `.env*` and `.dev.vars*` files, che
 
 Never redirect a page that still exists: one that's still built but left the sitemap (`noindex`) passes, and one made server-rendered (`prerender = false`) belongs in the sitemap through `customPages` in the `sitemap()` options. If the build names pages added to `main` since this branch was made, run `git fetch` and rebase onto `origin/main`, then push again (re-running a pull request's workflow rebuilds the same merge). When production has no sitemap yet, the build warns that nothing was checked. When it can't be read otherwise, CI builds fail (production should be reachable from CI) and local and agent (`CLAUDE_ENV`) builds warn. A build that fails because production's sitemap couldn't be read isn't missing pages: don't add redirects or change `site`; say why it couldn't be read. To deploy while production's sitemap is down, set the `ANTI_LINKROT_STRICT` repository variable to `false`, and delete it afterwards. A build that leaves content out on purpose must leave the integration out, or it always fails.
 
-## Open Graph Images
+## Open Graph Image
 
-Every page that isn't `noindex` gets a generated 1200×630 link preview image, unless it passes its own `image`. `src/pages/og-images/[...page].png.ts` renders one at build time for each page in `ogImagePages()` (`src/pages/og-images/_og-utils/pages.ts`), at `ogImagePath()` from `src/utils/ogImagePath.ts` (`/og-images/home.png`, `/og-images/posts/hello.png`), and other pages use the home page's. To give pages their own, add them to `ogImagePages()`, mapping a content collection's entries to their paths, titles and descriptions.
-
-- **Design:** `_og-utils/OgImage.astro`, rendered to PNG by Satori with `lib/og-image/OgImageRenderer.ts`. Satori supports only some CSS (every element is a flexbox, no custom properties), so `_og-utils/renderer.ts` passes in the theme's colors and the site's name. It reads Quicksand from Fontsource's static `.woff` files, since Satori can't read `.woff2`. Text doesn't flow across elements, so keep each text block to one style. Open `/og-images/home.png` in `astro dev` to see a change.
-- **Cache:** images are cached in `assets-cache/og-images`, keyed on their text, the template's source, the site's name and its colors, so changing any of them renders them again.
-- **Node at build time:** rendering needs `sharp` and `fs`, which prerendered routes can use.
+Link previews show `public/og-image.png`, a 1200×630 image committed to the repo, unless a page passes its own `image` or is `noindex`. `OG_IMAGE` in `src/site.ts` holds its path, size and alt text. Nothing generates it: if the site's name, icon or colors change, remake it by hand (DESIGN.md describes it) and update the alt text to match its words.
 
 ## Structured Data (schema.org)
 
