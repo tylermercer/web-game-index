@@ -47,7 +47,7 @@ jobs:
       - name: Cache assets
         uses: actions/cache@v3
         with:
-          path: | # assets-cache is for the site's own build caches, such as rendered OG images
+          path: | # assets-cache is for the site's own build caches, if it has any
             assets-cache
             node_modules/.astro
           key: assets-${{ github.run_id }} # Save each run's cache

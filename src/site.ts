@@ -8,7 +8,17 @@ export const SITE_DESCRIPTION =
   "account or download anything, and work well over a video call.";
 
 /**
- * The site's brand color, for the web app manifest and the Open Graph images. Keep it the same as
+ * The site's brand color, for the web app manifest. Keep it the same as
  * `$themeColor` in `src/styles/theme.scss`.
  */
 export const THEME_COLOR = "#FFBB00";
+
+/** The image link previews show, unless a page passes its own `image` to `Base.astro`. */
+export const OG_IMAGE = {
+  path: "/og-image.png",
+  type: "image/png",
+  width: 1200,
+  height: 630,
+  /** The image's text, for people who can't see it. */
+  alt: `${SITE_NAME}: A list of web-based games you can play with your friends.`,
+} as const;

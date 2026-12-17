@@ -98,8 +98,7 @@
       "revision": 1
     },
     "0027-og-images": {
-      "status": "applied",
-      "revision": 1
+      "status": "declined"
     },
     "0028-cloudflare-workers-types": {
       "status": "declined"

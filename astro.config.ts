@@ -52,16 +52,6 @@ export default defineConfig({
       // browser, the same text in "<family>" and "<family> fallback" should be about as wide.
       FontaineTransform.vite({ fallbacks: {} }),
     ],
-    ssr: {
-      external: [
-        'astro/container',
-        'crypto',
-        'fs',
-        'path',
-        'sharp',
-        'esbuild',
-      ].flatMap(id => [id, `node:${id}`]),
-    },
     css: {
       preprocessorOptions: {
         scss: {

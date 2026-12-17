@@ -23,4 +23,4 @@ One page, easy to scan: a title, a short introduction, a search field, and a car
 - **Game cards:** a hard 4px yellow shadow, with no blur. The name is a bold link, with the game it's based on in small text, then a description.
 - **Search field:** centered above the cards, with a yellow line that grows beneath it on focus.
 - **Icon:** the Twemoji cheese wedge (`public/favicon.svg`), on white where an icon can't be transparent.
-- **Open Graph image** (`src/pages/og-images/_og-utils/OgImage.astro`): the cheese, the site's name and its description, under a yellow rule, in the light theme.
+- **Open Graph image** (`public/og-image.png`, 1200×630): the cheese, the site's name in bold black Quicksand, and one sentence of description, left-aligned under a yellow rule, in the light theme. It's a committed image, not generated.
