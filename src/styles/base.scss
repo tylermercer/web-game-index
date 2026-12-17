@@ -1,0 +1,211 @@
+@import 'modern-normalize/modern-normalize.css' layer(base);
+
+@layer base {
+    html {
+        // Checkboxes, radio buttons, range sliders and progress bars take the theme color.
+        accent-color: var(--primary-9);
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: none;
+        text-size-adjust: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+    }
+
+    body {
+        padding: 0;
+        margin: 0;
+        font-size: var(--step-0);
+        line-height: var(--lh-0);
+        font-family: var(--font-body);
+        color: var(--gray-12);
+        background-color: var(--gray-1);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    ::selection {
+        background-color: var(--primary-9);
+        color: var(--primary-contrast);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--primary-8);
+        outline-offset: 2px;
+    }
+
+    a {
+        color: var(--ink);
+        text-decoration-thickness: from-font;
+        text-underline-offset: 0.2em;
+
+        &:hover {
+            text-decoration-color: var(--primary-9);
+        }
+    }
+
+    h1, .h1 {
+        font-size: var(--step-5);
+        line-height: var(--lh-5);
+        letter-spacing: -0.025em;
+    }
+
+    h2, .h2 {
+        font-size: var(--step-3);
+        line-height: var(--lh-3);
+        letter-spacing: -0.02em;
+    }
+
+    h3, .h3 {
+        font-size: var(--step-1);
+        line-height: var(--lh-1);
+        letter-spacing: -0.01em;
+    }
+
+    h1, h2, h3, h4, h5, h6,
+    .h1, .h2, .h3, .h4, .h5, .h6 {
+        color: var(--ink);
+        font-family: var(--font-heading);
+        font-weight: 700;
+        text-wrap: balance;
+        margin: 0;
+    }
+
+    p {
+        margin: 0;
+        text-wrap: pretty;
+    }
+
+    ul {
+        list-style-type: square;
+    }
+
+    li::marker {
+        color: var(--primary-9);
+    }
+
+    blockquote {
+        margin: 0;
+        padding: var(--space-xs) var(--space-s);
+        border-inline-start: 2px solid var(--primary-9);
+        background-color: var(--primary-2);
+    }
+
+    code, kbd, samp, pre {
+        font-family: var(--font-mono);
+        font-size: 0.875em;
+    }
+
+    :not(pre) > code {
+        padding: 0.1em 0.35em;
+        background-color: var(--gray-a3);
+        color: var(--gray-12);
+        // Wraps like the text around it; each line keeps its own padding and fill.
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+    }
+
+    pre {
+        padding: var(--space-s);
+        background-color: var(--gray-2);
+        border: 1px solid var(--gray-a6);
+        overflow-x: auto;
+    }
+
+    hr {
+        border: none;
+        border-block-start: 1px solid var(--gray-a5);
+        margin: 0;
+    }
+
+    // Buttons: solid blocks of color. Links styled as buttons take role="button". For an
+    // outlined secondary button, add data-variant="secondary"; for other colors, set
+    // --button-color, --button-color-hov, --button-text-color and --button-border-color.
+    button,
+    a[role=button] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2xs);
+        background-color: var(--button-color, var(--primary-9));
+        color: var(--button-text-color, var(--primary-contrast));
+        border-radius: var(--box-radius);
+        border: 1px solid var(--button-border-color, transparent);
+        padding: var(--space-2xs) var(--space-s);
+        font: inherit;
+        font-weight: 600;
+        line-height: var(--lh-1);
+        cursor: pointer;
+        text-decoration: none;
+        transition: background-color 120ms ease-out;
+
+        &:hover:not([disabled]) {
+            background-color: var(--button-color-hov, var(--primary-10));
+            color: var(--button-text-color, var(--primary-contrast));
+        }
+
+        &[disabled] {
+            opacity: 0.7;
+            filter: grayscale(0.8);
+            cursor: default;
+        }
+
+        &[data-variant="secondary"] {
+            --button-color: transparent;
+            --button-color-hov: var(--primary-a3);
+            --button-text-color: var(--primary-11);
+            --button-border-color: var(--primary-11);
+        }
+    }
+
+    input, select, textarea {
+        font: inherit;
+        border-radius: var(--box-radius);
+    }
+
+    // Text fields: with a hairline border that turns the accent color on focus and the
+    // danger color once the reader has left a field invalid (:user-invalid, not :invalid, so an
+    // empty required field isn't flagged before it's touched).
+    :where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=submit], [type=button])),
+    select,
+    textarea {
+        padding: var(--space-2xs) var(--space-xs);
+        border: 1px solid var(--gray-a7);
+        background-color: var(--gray-1);
+        color: var(--gray-12);
+
+        &:focus-visible {
+            outline: 2px solid var(--primary-9);
+            outline-offset: -1px;
+        }
+
+        &:user-invalid {
+            border-color: var(--danger);
+        }
+    }
+
+    label {
+        font-weight: 600;
+    }
+
+    // Pages print cleanly: no backgrounds or controls, dark text, and headings kept with what
+    // follows them.
+    @media print {
+        body {
+            background: none;
+            color: #000;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            color: #000;
+            break-after: avoid-page;
+        }
+
+        button {
+            display: none;
+        }
+    }
+}

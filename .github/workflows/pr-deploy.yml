@@ -1,0 +1,148 @@
+name: PR Deployment
+
+# Expects these secrets to be configured in your GitHub repo:
+# - NETLIFY_AUTH_TOKEN: a Netlify personal access token
+# - NETLIFY_SITE_ID: the Netlify project's ID
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+    paths-ignore:
+      - 'README.md'
+      - 'design-docs/**'
+
+# A new push to the PR cancels the deploy of the one before it.
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    # The variables in .env.schema that CI sets.
+    env:
+      PUBLIC_COMMIT_HASH: ${{ github.event.pull_request.head.sha }}
+      IS_PR_DEPLOY: 'true'
+      # GitHub doesn't give secrets to Dependabot or to forks, so their pull requests are checked
+      # but not deployed.
+      CAN_DEPLOY: ${{ github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
+
+    steps:
+      - name: Record workflow start time
+        id: start_time
+        run: echo "start_time=$(date +%s)" >> $GITHUB_OUTPUT
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # Clone the lib submodule. You can remove this if you bring its files into your repo.
+          submodules: recursive
+
+      - name: Cache assets
+        uses: actions/cache@v3
+        with:
+          path: | # assets-cache is for the site's own build caches, such as rendered OG images
+            assets-cache
+            node_modules/.astro
+          key: assets-${{ github.run_id }} # Save each run's cache
+          restore-keys: | # Restore most recent cache
+            assets-
+
+      - name: Cache pnpm store
+        uses: actions/cache@v3
+        with:
+          path: ~/.pnpm-store
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 10
+
+      - name: Extract variables
+        id: extract_vars
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # HEAD is GitHub's merge commit, so report the PR's own head commit instead.
+          echo "sha_short=${HEAD_SHA:0:7}" >> $GITHUB_OUTPUT
+          echo "datetime=$(date -u +'%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_OUTPUT
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm check
+
+      - name: Run unit tests
+        run: pnpm test
+
+      - name: Build site
+        env:
+          # Set the repository variable ANTI_LINKROT_STRICT to "false" (Settings > Secrets and
+          # variables > Actions > Variables) to let builds through while production's sitemap can't
+          # be read, such as during an outage. Delete it afterwards. See src/utils/buildEnv.ts.
+          ANTI_LINKROT_STRICT: ${{ vars.ANTI_LINKROT_STRICT }}
+        run: |
+          pnpm build
+          # Drop cache entries no build has used in 30 days, before the cache is saved.
+          pnpm prune-assets-cache || echo "::warning::Pruning assets-cache failed"
+
+      - name: Deploy preview to Netlify
+        id: deploy
+        if: env.CAN_DEPLOY == 'true'
+        # A draft deploy of the site built above, at the same address for each push to the PR.
+        run: |
+          set -o pipefail
+          url=$(pnpm --silent --package=netlify-cli@27.29.0 dlx netlify deploy --no-build --dir=dist --alias "pr-${PR_NUMBER}" --message "$PUBLIC_COMMIT_HASH" --json | jq -r '.deploy_url // empty')
+          if [ -z "$url" ]; then
+            echo "::error::netlify deploy did not report a preview URL"
+            exit 1
+          fi
+          echo "url=${url%/}" >> $GITHUB_OUTPUT
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+
+      - name: Calculate pipeline duration
+        id: duration
+        env:
+          START_TIME: ${{ steps.start_time.outputs.start_time }}
+        run: |
+          elapsed=$(( $(date +%s) - START_TIME ))
+          minutes=$((elapsed / 60))
+          seconds=$((elapsed % 60))
+          if [ $minutes -gt 0 ]; then
+            echo "duration=${minutes}m ${seconds}s" >> $GITHUB_OUTPUT
+          else
+            echo "duration=${seconds}s" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Add preview URL to pull request
+        if: env.CAN_DEPLOY == 'true'
+        uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b
+        with:
+          comment-tag: deploy_preview
+          mode: recreate
+          message: |
+            ## Deployed to Netlify! :rocket:
+
+            | Name                    | Result |
+            | ----------------------- | - |
+            | **Preview**:            | ${{ steps.deploy.outputs.url }} |
+            | **Last commit:**        | `${{ steps.extract_vars.outputs.sha_short }}` |
+            | **Deployed at**:        | `${{ steps.extract_vars.outputs.datetime }}` |
+            | **Pipeline duration**:  | `${{ steps.duration.outputs.duration }}` |

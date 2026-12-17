@@ -1,0 +1,92 @@
+---
+---
+
+<button type="button" class="theme-toggle">
+    <span class="when-light">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M20.7 14.6A8.5 8.5 0 0 1 9.4 3.3a.75.75 0 0 0-.98-.95A10 10 0 1 0 21.65 15.6a.75.75 0 0 0-.95-1Z"/></svg>
+        <span class="u-visually-hidden">Switch to dark theme</span>
+    </span>
+    <span class="when-dark">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
+        <span class="u-visually-hidden">Switch to light theme</span>
+    </span>
+</button>
+
+<script>
+    import nextThemeOverride, { type Theme } from '@utils/nextThemeOverride';
+    import syncThemeColorMeta from '@utils/syncThemeColorMeta';
+
+    // Must match the key in the inline script in Base.astro, which applies the theme before
+    // first paint.
+    const THEME_KEY = 'theme';
+
+    function getStoredTheme(): Theme | undefined {
+        const stored = localStorage.getItem(THEME_KEY);
+        return stored === 'light' || stored === 'dark' ? stored : undefined;
+    }
+
+    function applyTheme(theme: Theme | undefined) {
+        if (theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+        } else {
+            document.documentElement.removeAttribute('data-theme');
+        }
+        syncThemeColorMeta();
+    }
+
+    function handleToggleClick() {
+        const systemTheme: Theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        const next = nextThemeOverride(getStoredTheme(), systemTheme);
+        if (next) {
+            localStorage.setItem(THEME_KEY, next);
+        } else {
+            localStorage.removeItem(THEME_KEY);
+        }
+        applyTheme(next);
+    }
+
+    document.querySelectorAll('.theme-toggle').forEach((button) => {
+        button.addEventListener('click', handleToggleClick);
+    });
+
+    // A page restored from the back/forward cache keeps the theme it had when it was left,
+    // which may since have been changed on another page.
+    window.addEventListener('pageshow', (event: PageTransitionEvent) => {
+        if (event.persisted) {
+            applyTheme(getStoredTheme());
+        }
+    });
+</script>
+
+<style lang="scss">
+    .theme-toggle {
+        --button-color: transparent;
+        --button-color-hov: var(--gray-a3);
+        --button-text-color: var(--gray-11);
+        min-inline-size: 44px;
+        min-block-size: 44px;
+        padding: 0;
+    }
+
+    // Each button shows the icon for the theme it switches to: a moon in light, a sun in dark.
+    // Light is the default, as it is in theme.scss.
+    .when-light {
+        display: inline-flex;
+    }
+
+    .when-dark {
+        display: none;
+    }
+
+    :global(:root[data-theme="dark"]) .theme-toggle {
+        .when-light { display: none; }
+        .when-dark { display: inline-flex; }
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :global(:root:not([data-theme="light"])) .theme-toggle {
+            .when-light { display: none; }
+            .when-dark { display: inline-flex; }
+        }
+    }
+</style>

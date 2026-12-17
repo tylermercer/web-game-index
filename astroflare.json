@@ -1,0 +1,116 @@
+{
+  "template": "https://github.com/tylermercer/astro-cloudflare-starter",
+  "recipes": {
+    "0000-pages-to-workers": {
+      "status": "declined"
+    },
+    "0001-metric-matched-font-fallbacks": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0002-gitignore-agent-folders": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0003-claude-settings-deny-env": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0004-lib-submodule-update": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0005-wrangler-config-refresh": {
+      "status": "declined"
+    },
+    "0006-astro-sessions-off": {
+      "status": "declined"
+    },
+    "0007-type-checking": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0008-environment-helpers": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0009-feature-flags": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0010-production-workflow": {
+      "status": "applied-differently",
+      "revision": 1
+    },
+    "0011-pr-deploy-workflow": {
+      "status": "applied-differently",
+      "revision": 1
+    },
+    "0012-pr-deploy-duration": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0013-pr-demo-path": {
+      "status": "declined"
+    },
+    "0014-prune-assets-cache": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0015-upgrade-to-astro-7-4": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0016-satteri-markdown": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0017-page-metadata": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0018-theme-color-meta": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0019-structured-data": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0021-pwa-icons-manifest": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0022-sitemap": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0023-dev-hostname": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0025-worktree-script": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0026-agents-md-conventions": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0027-og-images": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0028-cloudflare-workers-types": {
+      "status": "declined"
+    },
+    "0029-anti-linkrot": {
+      "status": "applied",
+      "revision": 1
+    },
+    "0030-varlock": {
+      "status": "applied-differently",
+      "revision": 1
+    }
+  }
+}

@@ -1,0 +1,111 @@
+@use 'sass:map';
+@use 'utopia-core-scss/src/utopia' as utopia;
+@use '../../lib/plugins/sass/radix-ui-colors/radix-color-mixin' as radix;
+
+@layer theme {
+    :root {
+        // Dynamic Utopia type and space scales
+        $min-width: 320;
+        $max-width: 1240;
+        $use-viewport-width: true; // Toggle for viewport-width-based dynamism
+
+        @include utopia.generateSpaceScale((
+            "minWidth": $min-width,
+            "maxWidth": $max-width,
+            "minSize": 16,
+            "maxSize": 18,
+            "positiveSteps": (1.5, 2, 3, 4, 6),
+            "negativeSteps": (0.75, 0.5, 0.25),
+            "customSizes": ("s-l"),
+            "prefix": "space-",
+            "useViewportWidth": $use-viewport-width,
+        ));
+
+        @include utopia.generateTypeScale((
+            "minWidth": $min-width,
+            "maxWidth": $max-width,
+            "minFontSize": 16,
+            "maxFontSize": 18,
+            "minTypeScale": 1.2,
+            "maxTypeScale": 1.25,
+            "positiveSteps": 5,
+            "negativeSteps": 2,
+            "prefix": "step-",
+            "useViewportWidth": $use-viewport-width,
+        ));
+
+        // Fonts. Web fonts are imported in src/layouts/Base.astro. Name each one's
+        // "<family> fallback" face right after it: Fontaine (astro.config.ts) generates it.
+        --font-body: 'Quicksand Variable', 'Quicksand Variable fallback', system-ui, sans-serif;
+        --font-heading: 'Quicksand Variable', 'Quicksand Variable fallback', system-ui, sans-serif;
+        --font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace;
+
+        // Outlined boxes (the search field, the game cards) share a border and a corner radius.
+        // --ink, set with each theme's colors below, is their border, the headings and the links.
+        --box-border: 2px solid var(--ink);
+        --box-radius: 5px;
+
+        // Line heights
+        --lh--2: 2.10;
+        --lh--1: 1.80;
+        --lh-0: 1.60;
+        --lh-1: 1.35;
+        --lh-2: 1.2;
+        --lh-3: 1.15;
+        --lh-4: 1.1;
+        --lh-5: 1.05;
+    }
+
+    // Cheese yellow, with blue-gray text
+    $themeColor: #FFBB00;
+    $grayColor: #526488;
+
+    @mixin apply-radix-scales($appearance) {
+        $background: #ffffff;
+        @if $appearance != 'light' {
+            $background: #111111;
+        }
+        $colors: generateRadixColors($appearance, '#{$themeColor}', '#{$grayColor}', '#{$background}');
+
+        $accent-vars: radix.generate-css-variables('primary',
+            map.get($colors, 'accentScale'),
+            map.get($colors, 'accentScaleAlpha'),
+            map.get($colors, 'accentSurface'),
+            map.get($colors, 'accentContrast'));
+
+        $gray-vars: radix.generate-css-variables('gray',
+            map.get($colors, 'grayScale'),
+            map.get($colors, 'grayScaleAlpha'),
+            map.get($colors, 'graySurface'),
+            map.get($colors, 'grayContrast'));
+
+        @include radix.output-css-variables($accent-vars);
+        @include radix.output-css-variables($gray-vars);
+    }
+
+    :root, .light, [data-theme="light"] {
+        color-scheme: light;
+        --ink: black;
+        --danger: #d3003c;
+        --danger-alt: #a3002f;
+        @include apply-radix-scales('light');
+    }
+
+    .dark, [data-theme="dark"] {
+        color-scheme: dark;
+        --ink: white;
+        --danger: #d02354;
+        --danger-alt: #fd316b;
+        @include apply-radix-scales('dark');
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+            color-scheme: dark;
+            --ink: white;
+            --danger: #d02354;
+            --danger-alt: #fd316b;
+            @include apply-radix-scales('dark');
+        }
+    }
+}

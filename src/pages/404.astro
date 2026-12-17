@@ -1,0 +1,28 @@
+---
+import Layout from '@layouts/Base.astro';
+---
+
+<Layout title="Page not found" noindex>
+	<main class="u-guttered-lg l-stack l-space-m not-found">
+		<p class="code">404</p>
+		<h1>Page not found</h1>
+		<p class="u-step-1 u-muted">The page you're looking for doesn't exist, or it has moved.</p>
+		<div class="l-cluster">
+			<a href="/" role="button">Go to the home page</a>
+		</div>
+	</main>
+</Layout>
+
+<style lang="scss">
+	.not-found {
+		padding-block: var(--space-3xl);
+		max-inline-size: 42rem;
+	}
+
+	.code {
+		font-size: var(--step--1);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		color: var(--gray-11);
+	}
+</style>
